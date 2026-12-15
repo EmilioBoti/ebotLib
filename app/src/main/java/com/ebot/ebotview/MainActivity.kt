@@ -41,10 +41,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            EbotLibTheme {
-                MainContent(
-                    modifier = Modifier.fillMaxSize()
-                )
+            EbotLibTheme(darkTheme = false) {
+                MainContent()
             }
         }
     }
@@ -101,7 +99,7 @@ val items = listOf(
 
 @Preview(showBackground = true)
 @Composable
-fun MainContent(modifier: Modifier = Modifier) {
+fun MainContent() {
     var indexSelectedState by remember { mutableStateOf<IdentifierMenu>(IdentifierMenu.Item1) }
 
     Scaffold(
@@ -140,7 +138,7 @@ fun MainContent(modifier: Modifier = Modifier) {
             IdentifierMenu.Item2 -> RadialSliderScreen()
             IdentifierMenu.Item3 -> ScreenThree(modifier = Modifier.background(Color.Green))
             IdentifierMenu.Item4 -> ScreenFour(modifier = Modifier.background(Color.Magenta))
-            IdentifierMenu.Item5 -> ScreenFive(modifier = Modifier.background(Color.Cyan))
+            IdentifierMenu.Item5 -> ScreenFive()
         }
     }
 }
