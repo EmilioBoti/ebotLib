@@ -25,7 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -41,7 +46,7 @@ import com.ebot.ui.R
 
 
 @Composable
-fun Modifier.depth(x: Float, y: Float, depth: Float): Modifier {
+fun Modifier.tilt(x: Float, y: Float, depth: Float): Modifier {
     return this.graphicsLayer {
         this.translationX = x.dp.toPx() * depth.dp.toPx()
         this.translationY = y.dp.toPx() * depth.dp.toPx()
@@ -49,7 +54,7 @@ fun Modifier.depth(x: Float, y: Float, depth: Float): Modifier {
 }
 
 @Composable
-fun ParallaxTilCard(
+fun ParallaxTiltCard(
     modifier: Modifier = Modifier,
     maxTilt: Float = 12f,
 ) {
@@ -60,74 +65,126 @@ fun ParallaxTilCard(
     val density = LocalDensity.current.density
 
     Box(
-        modifier = Modifier
-            .then(modifier)
-            .pointerInput(Unit) {
-                this.detectDragGestures { change, _ ->
-                    x = (change.position.x / size.width - 1).coerceIn(-1f, 1f)
-                    y = (change.position.y / size.height - 1).coerceIn(-1f, 1f)
-                }
+        modifier = Modifier.pointerInput(Unit) {
+            this.detectDragGestures { change, _ ->
+                x = (change.position.x / size.width - 1).coerceIn(-1f, 1f)
+                y = (change.position.y / size.height - 1).coerceIn(-1f, 1f)
             }
-            .graphicsLayer {
-                this.rotationY = x * maxTilt
-                this.rotationX = -y * maxTilt
-                this.translationX = x.dp.toPx() * -6.dp.toPx()
-                this.translationY = y.dp.toPx() * -6.dp.toPx()
-                this.cameraDistance = 12f * density
-                this.shape = ShapeDefaults.ExtraLarge
-                this.clip = true
-            }
-            .background(
-                color = Color(0XFF4A2511),
-            )
+        },
+        contentAlignment = Alignment.Center
     ) {
         /**
-         *  Back layer content
+         *  Shadow
          */
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .depth(x = x, y = y, depth = -6f),
-        ) {
-            Image(
-                modifier = Modifier.fillMaxSize(),
-                painter = painterResource(R.drawable.card_rind_back),
-                contentDescription = null
-            )
-        }
-        /**
-         *  Middle layer content
-         */
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .depth(x = x, y = y, depth = 18f),
-        ) {
-            MiddleLayer(
-                modifier = Modifier
-                    .fillMaxSize(),
-                bottomElementHeight = bottomElementHeight
-            )
-        }
-
-        /**
-         *  Front layer content
-         */
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp)
-                .depth(x = x, y = y, depth = 18f),
-        ) {
-            FrontLayer(
-                modifier = Modifier
-                    .fillMaxSize(),
-                onBottomSizeChanged = { size ->
-                    bottomElementHeight.intValue = size.height + (20.dp.value.toInt())
+            modifier
+                .graphicsLayer {
+                    translationX = -x * 18.dp.toPx()
+                    translationY = -y * 18.dp.toPx()
+                    shape = ShapeDefaults.ExtraLarge
+                    shadowElevation = 28.dp.toPx()
+                    spotShadowColor = Color(0XFF4A2511)
+                    ambientShadowColor = Color(0XFF4A2511).copy(alpha = 0.35f)
                 }
+                .blur(28.dp, BlurredEdgeTreatment.Unbounded)
+                .background(
+                    color = Color(0XFF4A2511).copy(alpha = 0.35f),
+                    shape = ShapeDefaults.ExtraLarge
+                )
+        )
+        Box(
+            modifier = Modifier
+                .then(modifier)
+                .graphicsLayer {
+                    this.rotationY = x * maxTilt
+                    this.rotationX = -y * maxTilt
+                    this.translationX = x.dp.toPx() * -6.dp.toPx()
+                    this.translationY = y.dp.toPx() * -6.dp.toPx()
+                    this.cameraDistance = 12f * density
+                    this.shape = ShapeDefaults.ExtraLarge
+                    this.clip = true
+                }
+                .background(
+                    color = Color(0XFF4A2511),
+                )
+        ) {
+            /**
+             *  Back layer content
+             */
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .tilt(x = x, y = y, depth = -6f),
+            ) {
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    painter = painterResource(R.drawable.card_rind_back),
+                    contentDescription = null
+                )
+            }
+            /**
+             *  Middle layer content
+             */
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .tilt(x = x, y = y, depth = 18f),
+            ) {
+                MiddleLayer(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    bottomElementHeight = bottomElementHeight
+                )
+            }
+
+            /**
+             *  Front layer content
+             */
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(20.dp)
+                    .tilt(x = x, y = y, depth = 18f),
+            ) {
+                FrontLayer(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    onBottomSizeChanged = { size ->
+                        bottomElementHeight.intValue = size.height + (20.dp.value.toInt())
+                    }
+                )
+            }
+
+            /**
+             * Glare
+             */
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .drawWithCache {
+                        val center = Offset(
+                            x = size.width * (0.5f + x * 0.45f),
+                            y = size.height * (0.5f + y * 0.45f)
+                        )
+                        onDrawBehind {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.75f),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = size.maxDimension * 0.6f
+                                ),
+                                blendMode = BlendMode.Softlight
+                            )
+                        }
+                    }
             )
+
         }
     }
+
 }
 
 @Composable
@@ -263,12 +320,12 @@ fun FrontLayer(
 
 @Preview(showBackground = true)
 @Composable
-fun ParallaxTilCardPreview() {
+fun ParallaxTiltCardPreview() {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        ParallaxTilCard(
+        ParallaxTiltCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(500.dp)
